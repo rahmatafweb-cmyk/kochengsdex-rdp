@@ -28,6 +28,11 @@ $gitignorePath = Join-Path $root ".gitignore"
 # ---------------------------------------------------------------------------
 # Script syntax
 # ---------------------------------------------------------------------------
+foreach ($file in 'scripts/ai/provision.ps1','scripts/blender/install.ps1','agent/setup.ps1') {
+  $parseErrors = $null
+  [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file), [ref]$null, [ref]$parseErrors)
+  Assert-True ($parseErrors.Count -eq 0) "$file parses without syntax errors"
+}
 if (-not (Test-Path $setupPath)) {
   Fail "scripts/setup.ps1 is missing"
   $setupText = ""
@@ -236,15 +241,22 @@ if ($secretHits.Count -gt 0) {
 if (-not (Test-Path $wallpaperPath)) {
   Fail "assets/kochengsdex-wallpaper.jpg is missing"
 } else {
-  Add-Type -AssemblyName System.Drawing
   $sizeKb = [math]::Round((Get-Item $wallpaperPath).Length / 1KB, 1)
-  $image = [System.Drawing.Image]::FromFile($wallpaperPath)
+  if ($IsLinux) {
+    # System.Drawing is Windows-only. Read the JPEG dimensions with libmagic on Linux.
+    $metadata = & file -b -- $wallpaperPath
+    if ($metadata -notmatch '^JPEG image data,.*precision [0-9]+, (\d+)x(\d+),') { throw 'Invalid JPEG metadata' }
+    $image = [pscustomobject]@{Width=[int]$Matches[1]; Height=[int]$Matches[2]}
+  } else {
+    Add-Type -AssemblyName System.Drawing
+    $image = [System.Drawing.Image]::FromFile($wallpaperPath)
+  }
   try {
     Assert-True ($image.Width -ge 2560 -and $image.Height -ge 1440) "wallpaper is high resolution ($($image.Width)x$($image.Height))"
     Assert-True ($image.Width -gt $image.Height) "wallpaper uses a landscape aspect ratio"
     Assert-True ((Get-Item $wallpaperPath).Length -lt 2MB) "wallpaper stays lightweight ($sizeKb KB)"
   } finally {
-    $image.Dispose()
+    if ($image -is [IDisposable]) { $image.Dispose() }
   }
 }
 

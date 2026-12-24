@@ -200,7 +200,7 @@ def smoke(exe):
 def launch(exe):
     probe = ROOT / 'gui.json'
     probe.unlink(missing_ok=True)
-    proc = subprocess.Popen([str(exe), '--disable-autoexec', '--gpu-backend', 'opengl',
+    proc = subprocess.Popen([str(exe), '--online-mode', '--disable-autoexec', '--gpu-backend', 'opengl',
                              '--python', str(TOOLS / 'gui_probe.py'), '--', str(probe)], env=child_env())
     for _ in range(120):
         if proc.poll() is not None:

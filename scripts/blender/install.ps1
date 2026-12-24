@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([Parameter(Mandatory)][string]$DesktopUser)
+param([Parameter(Mandatory)][string]$DesktopUser, [switch]$Preinstall)
 $ErrorActionPreference = 'Stop'
 $tools = Join-Path $env:ProgramFiles 'Kochengsdex\Blender Tools'
 $desktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
@@ -42,6 +42,8 @@ foreach ($item in @(
 $link = $shell.CreateShortcut((Join-Path $desktop 'Blender 5.3 - Panduan.lnk'))
 $link.TargetPath = Join-Path $tools 'README.txt'
 $link.Save()
+
+if ($Preinstall) { return }
 
 # Do not block RDP readiness or pass workflow secrets to Blender. The logon
 # task runs as the interactive user with a limited token, never as SYSTEM.

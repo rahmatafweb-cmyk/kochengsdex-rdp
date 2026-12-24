@@ -70,6 +70,13 @@ jobs:
           Write-Host "========================================"
           Write-Host ""
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Start the Kochengsdex desktop
         shell: pwsh
         env:

@@ -1744,12 +1744,14 @@ Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
   }
 }
 
-# Prepare desktop entry points only. A graphics dependency must never block RDP.
-try {
-  $blenderSetup = Join-Path $PSScriptRoot '..\scripts\blender\install.ps1'
-  & $blenderSetup -DesktopUser $user
-} catch {
-  Write-Skip "Blender setup unavailable: $($_.Exception.Message). Continuing RDP setup."
+# Provision scripts/blender and AI tools under the desktop account before exposing the RDP tunnel or publishing connection.json.
+$aiRequired = Test-Path -LiteralPath (Join-Path $PSScriptRoot '..\scripts\ai\required')
+if ($aiRequired) {
+  Write-Step "Installing AI Development Desktop (Blender, Codex, MarkItDown and OpenCode)"
+  & (Join-Path $PSScriptRoot '..\scripts\ai\provision.ps1') -DesktopUser $user -DesktopPassword $secure
+} else {
+  try { & (Join-Path $PSScriptRoot '..\scripts\blender\install.ps1') -DesktopUser $user }
+  catch { Write-Skip "Legacy Blender shortcuts unavailable." }
 }
 
 # ---------------------------------------------------------------------------
@@ -1847,6 +1849,7 @@ Write-Step "Publishing connection details"
 $runnerMetrics = Get-RunnerMetrics
 $displayPort = if ($ConnectionMode -eq "gateway") { $GatewayPort } else { $RdpPort }
 $connection = @{
+  ai_desktop_required = $aiRequired
   ready      = $true
   brand      = $BrandName
   hostname   = $hostName
