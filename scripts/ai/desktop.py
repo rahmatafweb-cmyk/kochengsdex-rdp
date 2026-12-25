@@ -193,6 +193,7 @@ def configure():
         time.sleep(2)
     else:
         raise ValueError('OpenCode connection')
+    cli('opencode', 'service', 'stop', check=False)
     return installed('mcp')
 
 
@@ -239,7 +240,11 @@ def main():
     if not ((BASE / 'all.ok').exists() and all(map(installed, required)) and shutil.which('markitdown')):
         pip_install('markitdown[all]>=0.1.10,<0.2', 'python-docx>=1.2.0,<2', 'reportlab>=5.2.0,<6')
     run(PYTHON, '-m', 'pip', 'check')
-    checks.documents(step)
+    try:
+        checks.documents(step)
+    except Exception:
+        (BASE / 'all.ok').unlink(missing_ok=True)
+        raise
     (BASE / 'all.ok').touch()
     versions['markitdown'] = installed('markitdown')
     publish(stage='opencode')

@@ -53,7 +53,7 @@ async def summary(server, stage):
     from mcp.client.stdio import stdio_client
     stage('stdio')
     params = StdioServerParameters(command=sys.executable, args=[str(server)],
-                                   env={'BLENDER_MCP_HOST': '127.0.0.1'})
+                                   env={**os.environ, 'BLENDER_MCP_HOST': '127.0.0.1'})
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         await client.initialize()
         name = 'blender_get_objects_summary'

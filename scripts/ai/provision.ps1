@@ -125,6 +125,13 @@ try {
         $attempt = [int]$reply.attempt
         Send-Report @{attempt=$attempt;stage='runtime';versions=@{}} | Out-Null
         $result = Install-Desktop $attempt
+        if ($result.done) {
+            try {
+                & (Join-Path $PSScriptRoot '..\scripts\blender\install.ps1') -DesktopUser $DesktopUser | Out-Null
+            } catch {
+                Write-Warning 'Blender logon preparation task could not be registered; binaries remain usable.'
+            }
+        }
         $reply = Send-Report $result
         if ($result.done -and $reply.state -eq 'ready') { break }
         Write-Warning 'AI Desktop failed. Retry from the panel within 10 minutes.'
